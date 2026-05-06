@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>
+    {% if page == "dashboard" %}Dashboard
+    {% elif page == "students" %}All Students
+    {% elif page == "add" %}Add Student
+    {% elif page == "edit" %}Edit Student
+    {% endif %} | StudentMS
+  </title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+
+<body>
+
+<nav class="navbar">
+  <div class="container nav-inner">
+    <a class="navbar-brand" href="{{ url_for('index') }}">
+      <i class="fa-solid fa-graduation-cap"></i> StudentMS
+    </a>
+    <input type="checkbox" id="nav-toggle" class="nav-toggle-input" />
+    <label for="nav-toggle" class="nav-toggle-label" aria-label="Toggle navigation">
+      <span></span><span></span><span></span>
+    </label>
+    <ul class="nav-links">
+      <li>
+        <a class="nav-link {% if page == 'dashboard' %}active{% endif %}" href="{{ url_for('index') }}">
+          <i class="fa-solid fa-gauge-high"></i> Dashboard
+        </a>
+      </li>
+      <li>
+        <a class="nav-link {% if page == 'students' %}active{% endif %}" href="{{ url_for('view_students') }}">
+          <i class="fa-solid fa-users"></i> Students
+        </a>
+      </li>
+      <li>
+        <a class="nav-link nav-btn {% if page == 'add' %}active{% endif %}" href="{{ url_for('add_student') }}">
+          <i class="fa-solid fa-user-plus"></i> Add Student
+        </a>
+      </li>
+    </ul>
+  </div>
+</nav>
+
+<div class="container flash-container">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }}" role="alert">
+          {{ message }}
+          <button class="alert-close" onclick="this.parentElement.remove()">&times;</button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+</div>
+
+<main class="container main-content">
+
+  {% if page == "dashboard" %}
+
+  <div class="page-header">
+    <div>
+      <h2 class="page-title">Dashboard</h2>
+      <p class="page-subtitle">Welcome back! Here's an overview of your student records.</p>
+    </div>
+    <a href="{{ url_for('add_student') }}" class="btn btn-primary">
+      <i class="fa-solid fa-user-plus"></i> Enroll Student
+    </a>
+  </div>
+
+  <div class="stat-grid">
+    <div class="stat-card card-blue">
+      <div class="stat-icon"><i class="fa-solid fa-users"></i></div>
+      <div>
+        <div class="stat-number count-up">{{ total }}</div>
+        <div class="stat-label">Total Students</div>
+      </div>
+    </div>
+    <div class="stat-card card-teal">
+      <div class="stat-icon"><i class="fa-solid fa-database"></i></div>
+      <div>
+        <div class="stat-number">SQLite</div>
+        <div class="stat-label">Active Database</div>
+      </div>
+    </div>
+    <a href="{{ url_for('add_student') }}" class="stat-card card-orange stat-card-link">
+      <div class="stat-icon"><i class="fa-solid fa-circle-plus"></i></div>
+      <div>
+        <div class="stat-number" style="font-size:1.4rem;">Enroll New</div>
+        <div class="stat-label">Click to add a student</div>
+      </div>
+    </a>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span><strong>Recently Added Students</strong></span>
+      <a href="{{ url_for('view_students') }}" class="btn btn-sm btn-outline">
+        View All <i class="fa-solid fa-arrow-right"></i>
+      </a>
+    </div>
+    <div class="card-body p-0">
+      {% if recent %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>#</th><th>Name</th><th>Age</th><th>Course</th><th class="text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in recent %}
+            <tr data-href="{{ url_for('edit_student', student_id=s['id']) }}">
+              <td><span class="text-muted small">#{{ s['id'] }}</span></td>
+              <td>
+                <div class="name-cell">
+                  <div class="avatar-circle">{{ s['name'][0] | upper }}</div>
+                  <span class="fw-semibold">{{ s['name'] }}</span>
+                </div>
+              </td>
+              <td>{{ s['age'] }} yrs</td>
+              <td><span class="course-badge">{{ s['course'] }}</span></td>
+              <td class="text-center">
+                <a href="{{ url_for('edit_student', student_id=s['id']) }}" class="btn btn-action btn-edit">
+                  <i class="fa-solid fa-pen-to-square"></i> Edit
+                </a>
+                <form action="{{ url_for('delete_student', student_id=s['id']) }}" method="POST" class="inline-form delete-form">
+                  <button type="submit" class="btn btn-action btn-delete">
+                    <i class="fa-solid fa-trash"></i> Delete
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <i class="fa-solid fa-user-group empty-icon"></i>
+        <h5>No students yet</h5>
+        <p>Get started by enrolling your first student.</p>
+        <a href="{{ url_for('add_student') }}" class="btn btn-primary">
+          <i class="fa-solid fa-user-plus"></i> Add First Student
+        </a>
+      </div>
+      {% endif %}
+    </div>
+    {% if recent %}
+    <div class="card-footer">
+      <small class="text-muted">Showing {{ recent|length }} most recent</small>
+      <a href="{{ url_for('view_students') }}" class="btn btn-sm btn-primary">View All Students</a>
+    </div>
+    {% endif %}
+  </div>
+
+
+  {% elif page == "students" %}
+
+  <div class="page-header">
+    <div>
+      <h2 class="page-title">All Students</h2>
+      <p class="page-subtitle">
+        {% if query %}
+          {{ students|length }} result(s) for "<strong>{{ query }}</strong>"
+        {% else %}
+          {{ students|length }} student(s) enrolled
+        {% endif %}
+      </p>
+    </div>
+    <a href="{{ url_for('add_student') }}" class="btn btn-primary">
+      <i class="fa-solid fa-user-plus"></i> Add Student
+    </a>
+  </div>
+
+  <form method="GET" action="{{ url_for('view_students') }}" class="search-form">
+    <div class="search-wrapper">
+      <div class="search-group">
+        <span class="search-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
+        <input type="text" name="q" class="search-input"
+               placeholder="Search by name or course…"
+               value="{{ query }}" autocomplete="off">
+      </div>
+      <div class="search-actions">
+        <button class="btn btn-search" type="submit">
+          <i class="fa-solid fa-magnifying-glass"></i> Search
+        </button>
+        {% if query %}
+        <a href="{{ url_for('view_students') }}" class="btn btn-search-clear">
+          <i class="fa-solid fa-xmark"></i> Clear
+        </a>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+
+  {% if students %}
+  <div class="card">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table" id="studentsTable">
+          <thead>
+            <tr>
+              <th>#</th><th>Student</th><th>Age</th><th>Course</th><th class="text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in students %}
+            <tr data-href="{{ url_for('edit_student', student_id=s['id']) }}">
+              <td><span class="text-muted small">{{ loop.index }}</span></td>
+              <td>
+                <div class="name-cell">
+                  <div class="avatar-circle">{{ s['name'][0] | upper }}</div>
+                  <div>
+                    <div class="fw-semibold">{{ s['name'] }}</div>
+                    <div class="text-muted" style="font-size:0.75rem;">ID #{{ s['id'] }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>{{ s['age'] }} <span class="text-muted small">yrs</span></td>
+              <td><span class="course-badge">{{ s['course'] }}</span></td>
+              <td class="text-center">
+                <a href="{{ url_for('edit_student', student_id=s['id']) }}" class="btn btn-action btn-edit">
+                  <i class="fa-solid fa-pen-to-square"></i> Edit
+                </a>
+                <form action="{{ url_for('delete_student', student_id=s['id']) }}" method="POST" class="inline-form delete-form">
+                  <button type="submit" class="btn btn-action btn-delete">
+                    <i class="fa-solid fa-trash-can"></i> Delete
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card-footer space-between">
+      <small class="text-muted">Click any row to edit that student</small>
+      <small class="text-muted">{{ students|length }} record(s)</small>
+    </div>
+  </div>
+  {% else %}
+  <div class="card">
+    <div class="card-body">
+      <div class="empty-state">
+        {% if query %}
+          <i class="fa-solid fa-magnifying-glass empty-icon"></i>
+          <h5>No results found</h5>
+          <p>No students match "<strong>{{ query }}</strong>".</p>
+          <a href="{{ url_for('view_students') }}" class="btn btn-outline">
+            <i class="fa-solid fa-arrow-left"></i> Show All
+          </a>
+        {% else %}
+          <i class="fa-solid fa-user-slash empty-icon"></i>
+          <h5>No students enrolled yet</h5>
+          <p>Start by adding your first student.</p>
+          <a href="{{ url_for('add_student') }}" class="btn btn-primary">
+            <i class="fa-solid fa-user-plus"></i> Add First Student
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+
+  {% elif page == "add" %}
+
+  <div class="form-page">
+    <div class="form-col">
+      <nav class="breadcrumb">
+        <a href="{{ url_for('index') }}">Dashboard</a>
+        <span class="breadcrumb-sep">/</span>
+        <a href="{{ url_for('view_students') }}">Students</a>
+        <span class="breadcrumb-sep">/</span>
+        <span class="breadcrumb-current">Add Student</span>
+      </nav>
+      <div class="card form-card">
+        <div class="form-card-header add-header">
+          <h4><i class="fa-solid fa-user-plus"></i> Enroll New Student</h4>
+          <p>Fill in the details below to add a student record.</p>
+        </div>
+        <div class="card-body">
+          <form method="POST" action="{{ url_for('add_student') }}" novalidate id="studentForm">
+            <div class="field-group">
+              <label for="name" class="field-label">Full Name <span class="required">*</span></label>
+              <div class="input-wrap">
+                <span class="input-icon"><i class="fa-solid fa-user"></i></span>
+                <input type="text" class="field-input" id="name" name="name"
+                       placeholder="e.g. Alice Johnson"
+                       value="{{ form.get('name', '') }}"
+                       required autocomplete="name">
+                <span class="field-error">
+                  <i class="fa-solid fa-triangle-exclamation"></i> Please enter the student's full name.
+                </span>
+              </div>
+            </div>
+            <div class="field-group">
+              <label for="age" class="field-label">Age <span class="required">*</span></label>
+              <div class="input-wrap">
+                <span class="input-icon"><i class="fa-solid fa-hashtag"></i></span>
+                <input type="number" class="field-input" id="age" name="age"
+                       placeholder="e.g. 20" min="1" max="120"
+                       value="{{ form.get('age', '') }}"
+                       required>
+                <span class="field-error">
+                  <i class="fa-solid fa-triangle-exclamation"></i> Please enter a valid age (1–120).
+                </span>
+              </div>
+            </div>
+            <div class="field-group">
+              <label for="course" class="field-label">Course <span class="required">*</span></label>
+              <div class="input-wrap">
+                <span class="input-icon"><i class="fa-solid fa-graduation-cap"></i></span>
+                <input type="text" class="field-input" id="course" name="course"
+                       placeholder="e.g. Computer Science"
+                       value="{{ form.get('course', '') }}"
+                       required autocomplete="off">
+                <span class="field-error">
+                  <i class="fa-solid fa-triangle-exclamation"></i> Please enter the course name.
+                </span>
+              </div>
+            </div>
+            <p class="text-muted small">* All fields are required.</p>
+            <div class="btn-row">
+              <button type="submit" class="btn btn-primary w-full">
+                <i class="fa-solid fa-circle-check"></i> Enroll Student
+              </button>
+              <a href="{{ url_for('view_students') }}" class="btn btn-outline w-full">
+                <i class="fa-solid fa-xmark"></i> Cancel
+              </a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  {% elif page == "edit" %}
+
+  <div class="form-page">
+    <div class="form-col">
+      <nav class="breadcrumb">
+        <a href="{{ url_for('index') }}">Dashboard</a>
+        <span class="breadcrumb-sep">/</span>
+        <a href="{{ url_for('view_students') }}">Students</a>
+        <span class="breadcrumb-sep">/</span>
+        <span class="breadcrumb-current">Edit — {{ student['name'] }}</span>
+      </nav>
+      <div class="alert alert-info">
+        <i class="fa-solid fa-circle-info"></i>
+        Editing record <strong>#{{ student['id'] }}</strong> &mdash; {{ student['name'] }}
+      </div>
+      <div class="card form-card">
+        <div class="form-card-header edit-header">
+          <h4><i class="fa-solid fa-pen-to-square"></i> Update Student Details</h4>
+          <p>Modify the fields below and click "Save Changes".</p>
+        </div>
+        <div class="card-body">
+          <form method="POST" action="{{ url_for('edit_student', student_id=student['id']) }}" novalidate id="studentForm">
+            <div class="field-group">
+              <label for="name" class="field-label">Full Name <span class="required">*</span></label>
+              <div class="input-wrap">
+                <span class="input-icon"><i class="fa-solid fa-user"></i></span>
+                <input type="text" class="field-input" id="name" name="name"
+                       value="{{ student['name'] }}"
+                       required autocomplete="name">
+                <span class="field-error">
+                  <i class="fa-solid fa-triangle-exclamation"></i> Please enter the student's full name.
+                </span>
+              </div>
+            </div>
+            <div class="field-group">
+              <label for="age" class="field-label">Age <span class="required">*</span></label>
+              <div class="input-wrap">
+                <span class="input-icon"><i class="fa-solid fa-hashtag"></i></span>
+                <input type="number" class="field-input" id="age" name="age"
+                       value="{{ student['age'] }}"
+                       min="1" max="120" required>
+                <span class="field-error">
+                  <i class="fa-solid fa-triangle-exclamation"></i> Please enter a valid age (1–120).
+                </span>
+              </div>
+            </div>
+            <div class="field-group">
+              <label for="course" class="field-label">Course <span class="required">*</span></label>
+              <div class="input-wrap">
+                <span class="input-icon"><i class="fa-solid fa-graduation-cap"></i></span>
+                <input type="text" class="field-input" id="course" name="course"
+                       value="{{ student['course'] }}"
+                       required autocomplete="off">
+                <span class="field-error">
+                  <i class="fa-solid fa-triangle-exclamation"></i> Please enter the course name.
+                </span>
+              </div>
+            </div>
+            <p class="text-muted small">* All fields are required.</p>
+            <div class="btn-row">
+              <button type="submit" class="btn btn-warning w-full">
+                <i class="fa-solid fa-floppy-disk"></i> Save Changes
+              </button>
+              <a href="{{ url_for('view_students') }}" class="btn btn-outline w-full">
+                <i class="fa-solid fa-xmark"></i> Cancel
+              </a>
+            </div>
+          </form>
+        </div>
+      </div>
+      <div class="card danger-zone">
+        <div class="danger-zone-inner">
+          <div>
+            <strong class="text-danger">
+              <i class="fa-solid fa-triangle-exclamation"></i> Danger Zone
+            </strong>
+            <p class="text-muted small">Permanently delete this student record.</p>
+          </div>
+          <form action="{{ url_for('delete_student', student_id=student['id']) }}" method="POST" class="delete-form">
+            <button type="submit" class="btn btn-outline-danger btn-sm">
+              <i class="fa-solid fa-trash-can"></i> Delete Student
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% endif %}
+
+</main>
+
+<footer>
+  <div class="container">
+    <strong>StudentMS</strong> &mdash; Built with Flask &amp; Python
+  </div>
+</footer>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+
+</body>
+</html>
